@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3回で当てる数字当てゲーム</title>
+  <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      color: #14253f; background: #edf5fa; font: 18px/1.6 system-ui, sans-serif;
+    }
+    main {
+      width: min(100%, 580px); padding: clamp(22px, 6vw, 48px);
+      border-top: 8px solid #007b73; background: white; border-radius: 20px;
+      box-shadow: 0 12px 40px #15375422;
+    }
+    h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.2; margin: 0 0 16px; }
+    label { display: block; font-weight: 700; }
+    input, button { font: inherit; border-radius: 8px; min-height: 48px; }
+    input { width: min(100%, 150px); border: 2px solid #647991; padding: 8px 12px; }
+    button { padding: 8px 16px; border: 2px solid #00635d; cursor: pointer; background: #00635d; color: white; }
+    button:disabled { cursor: default; opacity: .5; }
+    :focus-visible { outline: 3px solid #154aa5; outline-offset: 3px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .status { min-height: 3em; padding: 10px 14px; background: #e4f4ef; border-radius: 8px; }
+    #restart { background: white; color: #00635d; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>3回で当てる<br>数字当てゲーム</h1>
+    <p>1〜20の整数を入力し、ヒントを頼りに正解を当てよう。</p>
+    <form id="game" novalidate>
+      <label for="guess">予想した数字</label>
+      <div class="controls">
+        <input id="guess" type="number" inputmode="numeric" min="1" max="20" step="1" disabled>
+        <button id="check" type="submit" disabled>判定</button>
+      </div>
+    </form>
+    <p id="attempts">残り 3 回</p>
+    <p id="result" class="status" role="status">Pythonを読み込んでいます。</p>
+    <button id="restart" type="button" disabled>もう一度</button>
+    <noscript>ブラウザでJavaScriptを有効にすると、PyScriptを読み込めます。</noscript>
+  </main>
+  <script type="py">
+from random import randint
+from pyscript import document, when
+
+LOW = 1
+HIGH = 20
+MAX_ATTEMPTS = 3
+
+guess_input = document.querySelector("#guess")
+check_button = document.querySelector("#check")
+restart_button = document.querySelector("#restart")
+attempts_display = document.querySelector("#attempts")
+result = document.querySelector("#result")
+
+def show_attempts():
+    attempts_display.textContent = f"残り {attempts} 回"
+
+def finish():
+    global active
+    active = False
+    guess_input.disabled = True
+    check_button.disabled = True
+    restart_button.focus()
+
+def new_game():
+    global answer, attempts, active
+    answer = randint(LOW, HIGH)
+    attempts = MAX_ATTEMPTS
+    active = True
+    guess_input.value = ""
+    guess_input.disabled = False
+    check_button.disabled = False
+    restart_button.disabled = False
+    show_attempts()
+    result.textContent = "数字を入力してください。"
+
+@when("submit", "#game")
+def check_answer(event):
+    event.preventDefault()
+    global attempts
+    if not active:
+        return
+
+    try:
+        guess = int(guess_input.value)
+    except ValueError:
+        guess = None
+
+    if guess is None or not LOW <= guess <= HIGH:
+        result.textContent = f"{LOW}〜{HIGH}の整数を入力してください。"
+        guess_input.focus()
+        return
+
+    attempts -= 1
+    show_attempts()
+    if guess == answer:
+        result.textContent = f"正解！ 答えは {answer} です。"
+        finish()
+    elif attempts == 0:
+        result.textContent = f"ゲーム終了。答えは {answer} でした。"
+        finish()
+    elif guess < answer:
+        result.textContent = "もっと大きい。"
+    else:
+        result.textContent = "もっと小さい。"
+
+    if active:
+        guess_input.select()
+
+@when("click", "#restart")
+def restart_game(event):
+    new_game()
+    guess_input.focus()
+
+new_game()
+  </script>
+</body>
+</html>
